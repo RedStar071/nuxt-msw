@@ -7,7 +7,6 @@ import {
   addTemplate,
   createResolver,
   defineNuxtModule,
-  extendViteConfig,
   findPath,
   resolveAlias,
 } from '@nuxt/kit'
@@ -64,8 +63,8 @@ export interface ModuleOptions {
    * Let `msw-storybook-addon` start the msw worker in Storybook. Default: false
    *
    * When `storybook: true`, the module does not start the msw worker in the browser,
-   * so Storybook does not run two workers. Load the worker options in `.storybook/preview.ts`
-   * with `getNuxtMswWorkerOptions` from `@redstardev/nuxt-msw/storybook`.
+   * so Storybook does not run two workers. Start the worker in `.storybook/preview.ts`
+   * with `setupNuxtMswWorker` from `@redstardev/nuxt-msw/storybook`.
    *
    * The Storybook CLI sets `process.env.STORYBOOK` to `'true'`, so the example below
    * turns it on only in Storybook.
@@ -80,7 +79,6 @@ export interface ModuleOptions {
 }
 
 const DEFAULT_OPTION_PATH = '~/msw'
-const STORYBOOK_HELPER_ID = '@redstardev/nuxt-msw/storybook'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
@@ -166,20 +164,13 @@ export default defineNuxtModule<ModuleOptions>({
       'TNuxtMswServerOptions',
       serverFiles,
     )
+    // The Storybook helpers read these options outside the module plugin, so `enable: false` empties them.
     nuxt.options.alias['#nuxt-msw/worker-options'] = addOptionsTemplate(
       'worker-options',
       'TNuxtMswWorkerOptions',
-      workerFiles,
+      options.enable === false ? [] : workerFiles,
     )
     nuxt.options.alias['#nuxt-msw/test-options'] = addOptionsTemplate('test-options', 'TNuxtMswTestOptions', unitFiles)
-
-    // Vite pre-bundles dependencies without Nuxt's transforms. If the Storybook helper were
-    // pre-bundled, the auto-imports in `worker.ts` would be undefined.
-    extendViteConfig((config) => {
-      config.optimizeDeps ||= {}
-      config.optimizeDeps.exclude ||= []
-      config.optimizeDeps.exclude.push(STORYBOOK_HELPER_ID)
-    })
 
     if (options.enable === false) {
       logger.info('msw disabled because enable: false')
