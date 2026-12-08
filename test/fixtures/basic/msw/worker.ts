@@ -16,7 +16,7 @@ export default defineNuxtMswWorkerOption(() => {
     handlers,
     workerOptions: {
       quiet: true,
-      onUnhandledRequest: 'bypass',
+      onUnhandledFrame: 'bypass',
     },
     // onWorkerStarted(worker, nuxtApp) {
     //   console.log('Worker started!')

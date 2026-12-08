@@ -57,7 +57,9 @@ You can try out the functionality of `nuxt-msw` online through the following web
 
 - Nuxt `^4.6.0` or `^5.0.0`
 - Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`
-- MSW `^2.0.0`
+- MSW `^2.0.0` or `^3.0.0`
+
+The module passes `serverOptions` and `workerOptions` to MSW unchanged, so the options follow the MSW version you install. MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`. The examples below use the MSW 3 name. With MSW 2, use `onUnhandledRequest`. After you change the MSW major version, run `npx msw init` again to refresh the worker script.
 
 ## Migrate: `1.x` -> `2.x` users
 
@@ -134,7 +136,7 @@ export default defineNuxtMswWorkerOption(() => {
     handlers,
     workerOptions: {
       // ...you can pass options to worker.start()
-      // onUnhandledRequest: 'bypass',
+      // onUnhandledFrame: 'bypass',
     },
     onWorkerStarted(worker, nuxtApp) {
       // Module will setup worker when nuxt run client plugin
@@ -195,7 +197,7 @@ export default defineNuxtMswServerOption(() => {
     baseURL, // baseURL is required
     handlers,
     serverOptions: {
-      onUnhandledRequest: 'bypass',
+      onUnhandledFrame: 'bypass',
     },
 
     onRequest(mswServer, h3Event) {
@@ -371,7 +373,7 @@ const mswServer = await setupNuxtMswServer({
     ),
   ],
   serverOptions: {
-    // onUnhandledRequest: 'bypass',
+    // onUnhandledFrame: 'bypass',
   },
 })
 afterEach(() => {
@@ -528,7 +530,7 @@ export default defineNuxtMswTestOptions(() => {
     baseURL: 'http://localhost:3000',
     handlers,
     serverOptions: {
-      // onUnhandledRequest: 'bypass',
+      // onUnhandledFrame: 'bypass',
     },
   }
 })
