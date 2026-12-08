@@ -1,5 +1,3 @@
-import { http, HttpResponse } from 'msw'
-
 export default defineNuxtMswTestOptions(() => {
   // const baseURL = useRuntimeConfig().public.msw?.baseURL
   // console.log('baseURL', baseURL)
