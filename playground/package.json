@@ -1,14 +1,14 @@
 {
+  "name": "nuxt-msw-playground",
   "private": true,
-  "name": "my-module-playground",
   "type": "module",
   "scripts": {
-    "dev": "nuxi dev",
-    "build": "nuxi build",
-    "generate": "nuxi generate"
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate"
   },
   "dependencies": {
-    "nuxt": "^3.11.2"
+    "nuxt": "^4.7.1"
   },
   "msw": {
     "workerDirectory": [

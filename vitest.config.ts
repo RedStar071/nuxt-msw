@@ -4,12 +4,9 @@ import { defineVitestConfig } from '@nuxt/test-utils/config'
 export default defineVitestConfig({
   // any custom Vitest config you require
   test: {
-    include: [
-      'test/**/*.test.ts',
-    ],
+    include: ['test/**/*.test.ts'],
     setupFiles: [
-      // resolve(__dirname, 'test/setup.ts'),
-
+      // resolve(import.meta.dirname, 'test/setup.ts'),
     ],
     // environment: 'nuxt',
 
@@ -17,7 +14,7 @@ export default defineVitestConfig({
       nuxt: {
         domEnvironment: 'happy-dom',
 
-        rootDir: resolve(__dirname, './test/fixtures/basic'), // for component test
+        rootDir: resolve(import.meta.dirname, './test/fixtures/basic'), // for component test
         overrides: {
           msw: {
             // enable: false,

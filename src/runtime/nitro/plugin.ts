@@ -1,10 +1,9 @@
-import type { NitroApp } from 'nitropack'
 import { setupServer } from 'msw/node'
 import { createFetch, Headers } from 'ofetch'
-import { _mswServerOptions } from '#imports'
+import { defineNitroPlugin } from 'nitropack/runtime'
+import _mswServerOptions from '#nuxt-msw/server-options'
+import { resolveHandlers, toArray } from '../utils/options'
 
-type NitroPlugin = (nitroApp: NitroApp) => void
-const defineNitroPlugin = (def: NitroPlugin): NitroPlugin => def
 /**
  * `setupServer` will overwrite `globalThis.fetch` which will
  * be used by ofetch setup by nitro
@@ -12,11 +11,7 @@ const defineNitroPlugin = (def: NitroPlugin): NitroPlugin => def
  * Run here before nitro before initialization
  */
 const _mswOptions = _mswServerOptions()
-const server = setupServer(...(
-  typeof _mswOptions.handlers === 'function'
-    ? _mswOptions.handlers()
-    : _mswOptions.handlers
-))
+const server = setupServer(...resolveHandlers(_mswOptions.handlers))
 server.listen(_mswOptions.serverOptions)
 
 console.log('MSW server start listen.')
@@ -29,18 +24,10 @@ export default defineNitroPlugin((nitroApp) => {
     fetch: globalThis.fetch,
     Headers,
     defaults: { baseURL: _mswOptions.baseURL || '' },
-  })
-  const onRequest = _mswOptions.onRequest
-    ? Array.isArray(_mswOptions.onRequest)
-      ? _mswOptions.onRequest
-      : [_mswOptions.onRequest]
-    : []
+  }) as typeof globalThis.$fetch
 
-  const afterResponse = _mswOptions.afterResponse
-    ? Array.isArray(_mswOptions.afterResponse)
-      ? _mswOptions.afterResponse
-      : [_mswOptions.afterResponse]
-    : []
+  const onRequest = toArray(_mswOptions.onRequest)
+  const afterResponse = toArray(_mswOptions.afterResponse)
 
   nitroApp.hooks.hook('request', async (event) => {
     event.context.$mswServer = server
@@ -48,15 +35,17 @@ export default defineNitroPlugin((nitroApp) => {
       for (const fn of onRequest) {
         await fn(server, event)
       }
+    } catch (e) {
+      console.error(e)
     }
-    catch (e) { console.error(e) }
   })
   nitroApp.hooks.hook('afterResponse', async (event) => {
     try {
       for (const fn of afterResponse) {
         await fn(server, event)
       }
+    } catch (e) {
+      console.error(e)
     }
-    catch (e) { console.error(e) }
   })
 })

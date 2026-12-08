@@ -18,6 +18,7 @@ describe('basic', async () => {
     const btn = await page.getByTestId('get-data-button')
     await btn.click()
 
+    await page.getByText('msw worker').waitFor()
     expect(await page.getByText('msw worker').isVisible()).toBe(true)
   })
 

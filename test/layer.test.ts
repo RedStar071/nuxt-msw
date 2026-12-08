@@ -17,6 +17,7 @@ describe('layer', async () => {
     const btn = await page.getByTestId('get-data-button')
     await btn.click()
 
+    await page.getByText('msw worker layer').waitFor()
     expect(await page.getByText('msw worker layer').isVisible()).toBe(true)
   })
 })

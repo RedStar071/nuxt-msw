@@ -1,16 +1,15 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, resolve, join } from 'node:path'
+import { join, resolve } from 'node:path'
 import {
-  defineNuxtModule,
-  addPlugin,
-  createResolver,
-  addImports,
   addImportsDir,
-  resolveAlias,
-  addServerPlugin,
+  addNitroPlugin,
+  addPlugin,
+  addServerImportsDir,
+  addTemplate,
+  createResolver,
+  defineNuxtModule,
   findPath,
+  resolveAlias,
 } from '@nuxt/kit'
-import { addServerImports, addServerImportsDir } from './server-import'
 import logger from './logger'
 
 // Module options TypeScript interface definition
@@ -47,13 +46,6 @@ export interface ModuleOptions {
   includeLayer?: boolean
 
   /**
-   * Use auto generated service worker file. You can turn to false when you need enable worker conditionally or merge with other worker.
-   * If you turn to false, you need to generate the worker file by yourself.
-   * default: true
-   */
-  // autoServiceWorker?: boolean
-
-  /**
    *
    * Enable unit test mode. default: false
    *
@@ -67,181 +59,131 @@ export interface ModuleOptions {
    */
   testUtils?: boolean
 }
+
 const DEFAULT_OPTION_PATH = '~/msw'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-msw',
     configKey: 'msw',
+    compatibility: {
+      nuxt: '^4.6.0 || ^5.0.0',
+    },
   },
   // Default configuration options of the Nuxt module
   defaults: {
     enable: true,
     includeLayer: true,
     testUtils: false,
-    // autoServiceWorker: true,
   },
-  async setup(_options, _nuxt) {
+  async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
     const composablesImportPath = resolver.resolve('./runtime/composables')
     addImportsDir(composablesImportPath)
     addServerImportsDir(composablesImportPath)
 
-    if (_options.enable === false) {
+    const mswConfigs = nuxt.options._layers
+      .filter((layer) => options.includeLayer || layer.cwd === nuxt.options.rootDir)
+      .map((layer) => ({ layer, folderPath: layer.config.msw ? layer.config.msw.folderPath : undefined }))
+      .filter((config): config is typeof config & { folderPath: string } => Boolean(config.folderPath))
+
+    const layerFolderPaths = mswConfigs
+      .map(({ layer, folderPath }) =>
+        layer.cwd === nuxt.options.rootDir ? resolveAlias(folderPath) : resolve(layer.cwd, folderPath),
+      )
+      .reverse()
+
+    if (!layerFolderPaths.length) {
+      layerFolderPaths.push(resolveAlias(DEFAULT_OPTION_PATH))
+    }
+
+    const findOptionFiles = async (name: 'server' | 'worker' | 'unit') =>
+      (await Promise.all(layerFolderPaths.map((p) => findPath(join(p, name), undefined, 'file')))).filter(
+        (p): p is string => Boolean(p),
+      )
+
+    const [serverFiles, workerFiles, unitFiles] = await Promise.all([
+      findOptionFiles('server'),
+      findOptionFiles('worker'),
+      findOptionFiles('unit'),
+    ])
+
+    // The options files are imported by both the Nuxt app and the Nitro server,
+    // so they are written to the build directory instead of being virtual templates.
+    // They are always registered, so the runtime files type check even when msw is disabled.
+    const mergePath = resolver.resolve('./runtime/utils/options')
+    const optionsTypesPath = resolver.resolve('./runtime/composables/useDefineOptions')
+    const addOptionsTemplate = (name: string, typeName: string, files: string[]) => {
+      addTemplate({
+        filename: `nuxt-msw/${name}.d.mts`,
+        write: true,
+        getContents: () =>
+          [
+            `import type { ${typeName} } from ${JSON.stringify(optionsTypesPath)}`,
+            `declare const options: () => ${typeName}`,
+            'export default options',
+            '',
+          ].join('\n'),
+      })
+      return addTemplate({
+        filename: `nuxt-msw/${name}.mjs`,
+        write: true,
+        getContents: () =>
+          [
+            `import { mergeMswOptions } from ${JSON.stringify(mergePath)}`,
+            ...files.map((p, i) => `import mswOptions${i} from ${JSON.stringify(p)}`),
+            '',
+            `export default () => mergeMswOptions([${files.map((_, i) => `mswOptions${i}()`).join(', ')}])`,
+            '',
+          ].join('\n'),
+      }).dst
+    }
+
+    // Nuxt shares its aliases with Nitro and the generated TypeScript paths.
+    nuxt.options.alias['#nuxt-msw/server-options'] = addOptionsTemplate(
+      'server-options',
+      'TNuxtMswServerOptions',
+      serverFiles,
+    )
+    nuxt.options.alias['#nuxt-msw/worker-options'] = addOptionsTemplate(
+      'worker-options',
+      'TNuxtMswWorkerOptions',
+      workerFiles,
+    )
+    nuxt.options.alias['#nuxt-msw/test-options'] = addOptionsTemplate('test-options', 'TNuxtMswTestOptions', unitFiles)
+
+    if (options.enable === false) {
       logger.info('msw disabled because enable: false')
       return
     }
 
-    let _layerFilePaths: string[] = []
-    if (_options.includeLayer) {
-      _layerFilePaths = _nuxt.options._layers
-        .filter(layer => layer.config.msw?.folderPath)
-        .map(layer =>
-          layer.cwd === _nuxt.options.rootDir
-            ? resolveAlias(layer.config.msw!.folderPath!)
-            : resolve(layer.cwd, layer.config.msw!.folderPath!),
-        )
-        .reverse()
-    }
-    else {
-      _layerFilePaths = _nuxt.options._layers
-        .filter(layer =>
-          layer.cwd === _nuxt.options.rootDir && layer.config.msw?.folderPath,
-        )
-        .map(layer => resolveAlias(layer.config.msw!.folderPath!))
-    }
-    if (!_layerFilePaths.length) {
-      _layerFilePaths.push(resolveAlias(DEFAULT_OPTION_PATH))
-    }
-    const layerFilePathsServer = (
-      await Promise.all(_layerFilePaths.map(async p => findPath(join(p, 'server'), undefined, 'file')))
-    ).filter(Boolean)
-    const layerFilePathsWorker = (
-      await Promise.all(_layerFilePaths.map(async p => findPath(join(p, 'worker'), undefined, 'file')))
-    ).filter(Boolean)
-
-    const layerFilePathsNode = (
-      await Promise.all(_layerFilePaths.map(async p => findPath(join(p, 'unit'), undefined, 'file')))
-    ).filter(Boolean)
-
-    if (
-      !(layerFilePathsServer.length || layerFilePathsWorker.length)
-      && !_options.testUtils
-    ) {
-      logger.warn(`msw disabled because no config file found. Tried to get configs from folders: ${_layerFilePaths}`)
+    if (!(serverFiles.length || workerFiles.length) && !options.testUtils) {
+      logger.warn(`msw disabled because no config file found. Tried to get configs from folders: ${layerFolderPaths}`)
       return
     }
 
-    // NOTE: The nitro context (which is running at different context to nuxt) can not use "template"
-    // So, we need use composable
-    // The composable should dynamically import msw options in all nuxt layers, work both server and browser
-
-    const customDefu = `import { createDefu } from "defu"
-const customDefu = createDefu((obj, key, value) => {
-  if (['onWorkerStarted', 'onRequest', 'afterResponse'].includes(key)) {
-      if (typeof obj[key] === "function" && typeof value === "function") {
-        obj[key] = [obj[key]].concat(value)
-      } else if (Array.isArray(obj[key]) && typeof value === "function") {
-        obj[key].push(value)
-      } else {
-        obj[key] = value
-      }
-      return true
-  }
-})
-`
-    // NOTE: If we don't do this, the "#imports" alias will break
-    //  _nuxt.options.build.transpile.push(newComposablePathServer)
-    // https://github.com/nuxt/nuxt/issues/21497#issuecomment-1911845046
-    // TODO: But why ?
-
     // support @nuxt/test-utils
-    if (_options.testUtils) {
-      const composablePathTest = resolver.resolve('./runtime/dynamic/useNuxtMswServerTestOptions.mjs')
-      mkdirSync(dirname(composablePathTest), { recursive: true })
-      writeFileSync(
-        composablePathTest,
-        `${layerFilePathsNode.map((p, i) => `import mswOptions${i} from "${p}"`).join('\n')}
-    ${customDefu}
-    export default () => {
-      return [
-      ${layerFilePathsNode.map((_, i) => `mswOptions${i}()`).join(',')}
-      ].reduce((acc, cur) => customDefu(cur, acc), [])
-    }`)
-      _nuxt.options.build.transpile.push(composablePathTest)
-      addImports([{
-        name: 'default',
-        as: '_mswTestOptions',
-        from: composablePathTest,
-      }])
-    }
-    else {
-      if (layerFilePathsServer.length) {
-        const newComposablePathServer = resolver.resolve('./runtime/dynamic/useNuxtMswServerOptions.mjs')
-        mkdirSync(dirname(newComposablePathServer), { recursive: true })
-        writeFileSync(
-          newComposablePathServer,
-          `${layerFilePathsServer.map((p, i) => `import mswOptions${i} from "${p}"`).join('\n')}
-      ${customDefu}
-          export default () => {
-            return [
-            ${layerFilePathsServer.map((_, i) => `mswOptions${i}()`).join(',')}
-            ].reduce((acc, cur) => customDefu(cur, acc), [])
-          }`)
-        _nuxt.options.build.transpile.push(newComposablePathServer)
-        addServerImports([{
-          name: 'default',
-          as: '_mswServerOptions',
-          from: newComposablePathServer,
-        }])
-        addPlugin(resolver.resolve('./runtime/plugin.server'))
-        addServerPlugin(resolver.resolve('./runtime/nitro-plugin'))
-        addImportsDir(resolver.resolve('./runtime/server'))
-      }
-      else {
-        logger.info('No server file found.')
-      }
-
-      if (layerFilePathsWorker.length) {
-        const newComposablePathWorker = resolver.resolve('./runtime/dynamic/useNuxtMswWorkerOptions.mjs')
-        mkdirSync(dirname(newComposablePathWorker), { recursive: true })
-        writeFileSync(
-          newComposablePathWorker,
-          `${layerFilePathsWorker.map((p, i) => `import mswOptions${i} from "${p}"`).join('\n')}
-    ${customDefu}
-    export default () => {
-      return [
-      ${layerFilePathsWorker.map((_, i) => `mswOptions${i}()`).join(',')}
-      ].reduce((acc, cur) => customDefu(cur, acc), [])
-    }`)
-        _nuxt.options.build.transpile.push(newComposablePathWorker)
-        addImports([{
-          name: 'default',
-          as: '_mswWorkerOptions',
-          from: newComposablePathWorker,
-        }])
-        addPlugin({
-          src: resolver.resolve('./runtime/plugin.client'),
-          mode: 'client',
-          order: -50,
-        })
-        addImportsDir(resolver.resolve('./runtime/browser'))
-      }
-      else {
-        logger.info('No worker file found.')
-      }
+    if (options.testUtils) {
+      return
     }
 
-    // Note: There may have compatiblity issue if provide specific version sw file to user, so let user to generate it by themselves.
-    // TODO: Or find a way to auto generate it based on user's msw version.
-    // if (_options.autoServiceWorker) {
-    //   _nuxt.hook('nitro:config', async (nitroConfig) => {
-    //     nitroConfig.publicAssets ||= []
-    //     nitroConfig.publicAssets.push({
-    //       dir: resolver.resolve('./runtime/public'),
-    //       maxAge: 60 * 60 * 24 * 365, // 1 year
-    //     })
-    //   })
-    // }
+    if (serverFiles.length) {
+      addPlugin(resolver.resolve('./runtime/plugin.server'))
+      addNitroPlugin(resolver.resolve('./runtime/nitro/plugin'))
+      addImportsDir(resolver.resolve('./runtime/server'))
+    } else {
+      logger.info('No server file found.')
+    }
+
+    if (workerFiles.length) {
+      addPlugin({
+        src: resolver.resolve('./runtime/plugin.client'),
+        mode: 'client',
+        order: -50,
+      })
+      addImportsDir(resolver.resolve('./runtime/browser'))
+    } else {
+      logger.info('No worker file found.')
+    }
   },
 })

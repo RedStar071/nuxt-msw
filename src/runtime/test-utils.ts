@@ -1,9 +1,9 @@
 import { createFetch } from 'ofetch'
 import { setupServer } from 'msw/node'
-// import UserName from './fixtures/basic/components/UserName.vue'
 import defu from 'defu'
-import { _mswTestOptions } from '#imports'
-import type { TNuxtMswTestOptions } from '#imports'
+import _mswTestOptions from '#nuxt-msw/test-options'
+import { resolveHandlers } from './utils/options'
+import type { TNuxtMswTestOptions } from './composables/useDefineOptions'
 
 /**
  * Used to start the MSW server in a unit test environment.
@@ -13,17 +13,8 @@ import type { TNuxtMswTestOptions } from '#imports'
  * Additionally, you can configure the mock settings in `<folderPath>/unit.{ts|js|mjs|cjs}`. Please refer to the documentation [nuxt layer and unit test](https://github.com/shunnNet/nuxt-msw?tab=readme-ov-file#nuxt-layer-and-unit-test).
  */
 export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
-  const _mswOptions = defu(defu(options, _mswTestOptions()), {
-    handlers: [],
-    serverOptions: {},
-  })
-  const server = setupServer(
-    ...(
-      typeof _mswOptions.handlers === 'function'
-        ? _mswOptions.handlers()
-        : _mswOptions.handlers
-    ),
-  )
+  const _mswOptions = defu(options, _mswTestOptions())
+  const server = setupServer(...resolveHandlers(_mswOptions.handlers))
   /**
    * The trick used at server side is not working here.
    *
@@ -51,7 +42,7 @@ export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
     }
     const url = typeof init === 'string' ? init : String(init)
     if (url.startsWith(baseURL)) {
-      const path = url.slice(baseURL.length).split('?')[0]
+      const path = url.slice(baseURL.length).split('?')[0] ?? ''
       if (h3Register.has(path)) {
         // @ts-expect-error - msw internal
         return originalOFetch.native(init, options)
@@ -83,7 +74,43 @@ export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
     fetch: localFetch,
     Headers: globalThis.Headers,
     defaults: { baseURL },
-  })
+  }) as typeof globalThis.$fetch
+
+  forwardUnregisteredRequests(baseURL || globalThis.location?.origin || 'http://localhost')
 
   return server
+}
+
+const h3Apps = new WeakSet<object>()
+
+/**
+ * Nuxt 4 binds the app's `$fetch` (used by `useFetch` and the auto-imported `$fetch`)
+ * when the app loads, which is before `setupNuxtMswServer` runs, so replacing
+ * `globalThis.$fetch` is not enough.
+ *
+ * That `$fetch` sends relative requests to the h3 app of `@nuxt/test-utils`.
+ * Requests for endpoints registered with `registerEndpoint` are prefixed with `/_`;
+ * every other request is forwarded to the msw-patched `globalThis.fetch`.
+ */
+const forwardUnregisteredRequests = (origin: string) => {
+  // @ts-expect-error - set by the @nuxt/test-utils vitest environment
+  const h3App = globalThis.__app as { use: (handler: unknown) => unknown } | undefined
+  if (!h3App || h3Apps.has(h3App)) {
+    return
+  }
+  h3Apps.add(h3App)
+
+  const forward = (event: { req?: unknown; web?: { request?: Request } }) => {
+    const request = event.req instanceof Request ? event.req : event.web?.request
+    if (!request) {
+      return
+    }
+    const url = new URL(request.url)
+    if (url.pathname === '/_' || url.pathname.startsWith('/_/')) {
+      return
+    }
+    return globalThis.fetch(new Request(new URL(url.pathname + url.search, origin), request))
+  }
+  // h3 v1 only accepts event handlers; h3 v2 accepts plain middleware functions
+  h3App.use(Object.assign(forward, { __is_handler__: true }))
 }
