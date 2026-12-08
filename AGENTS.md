@@ -17,7 +17,7 @@ Run `pnpm run check` before every commit. `pnpm run lint:fix` applies oxlint fix
 
 ## Layout
 
-- `src/module.ts`: finds the options files of every layer and writes `.nuxt/nuxt-msw/{server,worker,test}-options.mjs`. The `#nuxt-msw/*` aliases point at those files, and they are registered even when the module is disabled, so the runtime files type check.
+- `src/module.ts`: reads the options files of each layer that sets `msw.folderPath`, or only the root layer when `includeLayer` is `false`. If no layer sets it, it reads `~/msw`. It writes `.nuxt/nuxt-msw/{server,worker,test}-options.mjs`. The `#nuxt-msw/*` aliases point at those files, and they are registered even when the module is disabled, so the runtime files type check.
 - `src/runtime/nitro/plugin.ts`: starts the MSW server and runs the `onRequest` and `afterResponse` hooks.
 - `src/runtime/plugin.client.ts`: starts the MSW worker.
 - `src/runtime/test-utils.ts`: `setupNuxtMswServer` for unit tests.
