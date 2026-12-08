@@ -1,6 +1,6 @@
 import type { HttpHandler, SharedOptions } from 'msw'
-import type { StartOptions, SetupWorkerApi } from 'msw/browser'
-import type { SetupServerApi } from 'msw/node'
+import type { SetupWorker, StartOptions } from 'msw/browser'
+import type { SetupServer } from 'msw/node'
 import type { H3Event } from 'h3'
 import type { NuxtApp } from '#app'
 
@@ -26,7 +26,7 @@ export type TNuxtMswWorkerOptions = {
    * @param nuxtApp nuxtApp instance
    * @returns
    */
-  onWorkerStarted?: (worker: SetupWorkerApi, nuxtApp: NuxtApp) => void | Promise<void>
+  onWorkerStarted?: (worker: SetupWorker, nuxtApp: NuxtApp) => void | Promise<void>
 }
 
 export type TNuxtMswServerOptions = {
@@ -55,7 +55,7 @@ export type TNuxtMswServerOptions = {
    * @param event H3Event. See [H3](https://h3.unjs.io)
    * @returns
    */
-  onRequest?: (server: SetupServerApi, event: H3Event) => void | Promise<void>
+  onRequest?: (server: SetupServer, event: H3Event) => void | Promise<void>
 
   /**
    * Triggered after the Nitro server send a response.
@@ -63,7 +63,7 @@ export type TNuxtMswServerOptions = {
    * @param event H3Event. See [H3](https://h3.unjs.io)
    * @returns
    */
-  // afterResponse?: (server: SetupServerApi, event: H3Event) => void | Promise<void>
+  afterResponse?: (server: SetupServer, event: H3Event) => void | Promise<void>
 }
 
 /**
@@ -74,12 +74,8 @@ export type TNuxtMswServerOptions = {
  *
  * @see https://github.com/shunnNet/nuxt-msw?tab=readme-ov-file#worker
  */
-export const defineNuxtMswWorkerOption = (
-  options: TNuxtMswWorkerOptions | (() => TNuxtMswWorkerOptions),
-) => {
-  return typeof options === 'function'
-    ? options
-    : () => options
+export const defineNuxtMswWorkerOption = (options: TNuxtMswWorkerOptions | (() => TNuxtMswWorkerOptions)) => {
+  return typeof options === 'function' ? options : () => options
 }
 /**
  * Defines the Nuxt MSW Server option.
@@ -89,12 +85,8 @@ export const defineNuxtMswWorkerOption = (
  *
  * @see https://github.com/shunnNet/nuxt-msw?tab=readme-ov-file#server
  */
-export const defineNuxtMswServerOption = (
-  options: TNuxtMswServerOptions | (() => TNuxtMswServerOptions),
-) => {
-  return typeof options === 'function'
-    ? options
-    : () => options
+export const defineNuxtMswServerOption = (options: TNuxtMswServerOptions | (() => TNuxtMswServerOptions)) => {
+  return typeof options === 'function' ? options : () => options
 }
 
 export type TNuxtMswTestOptions = {
@@ -125,10 +117,6 @@ export type TNuxtMswTestOptions = {
  *
  * @see https://github.com/shunnNet/nuxt-msw?tab=readme-ov-file#nuxt-layer-and-unit-test
  */
-export const defineNuxtMswTestOptions = (
-  options: TNuxtMswTestOptions | (() => TNuxtMswTestOptions),
-) => {
-  return typeof options === 'function'
-    ? options
-    : () => options
+export const defineNuxtMswTestOptions = (options: TNuxtMswTestOptions | (() => TNuxtMswTestOptions)) => {
+  return typeof options === 'function' ? options : () => options
 }

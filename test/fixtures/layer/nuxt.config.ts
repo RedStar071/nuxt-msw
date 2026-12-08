@@ -9,12 +9,9 @@ export default defineNuxtConfig({
     },
   },
   ssr: true,
-  modules: [
-    MyModule,
-  ],
+  modules: [MyModule],
   extends: ['./layers/test-layer'],
   msw: {
     folderPath: '~/msw',
   },
-
 })

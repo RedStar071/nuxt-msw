@@ -2,9 +2,7 @@
   <main>
     <div>{{ data }}</div>
     <section>
-      <button data-testid="get-data-button" @click="getData">
-        Get Data
-      </button>
+      <button data-testid="get-data-button" @click="getData">Get Data</button>
       <div>{{ alternative.name }}</div>
     </section>
   </main>

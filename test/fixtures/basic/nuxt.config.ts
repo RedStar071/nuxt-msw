@@ -9,13 +9,8 @@ export default defineNuxtConfig({
     },
   },
   ssr: true,
-  modules: [
-    MyModule,
-    '@nuxt/test-utils/module',
-  ],
+  modules: [MyModule, '@nuxt/test-utils/module'],
   msw: {
-
     folderPath: '~/msw',
   },
-
 })
