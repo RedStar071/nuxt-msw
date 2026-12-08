@@ -76,7 +76,7 @@ jobs:
       # The lockfile pins msw 3. The peer range also allows msw 2, so test it too.
       - name: 📦 Use msw 2
         if: matrix.msw == 2
-        run: pnpm add --save-dev msw@^2.15.0
+        run: pnpm add --save-dev msw@^2.15.0 # zizmor: ignore[adhoc-packages] the msw 2 job must install outside the msw 3 lockfile
 
       - name: 🛠️ Prepare module
         run: pnpm run dev:prepare
