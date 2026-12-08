@@ -1,7 +1,7 @@
 # nuxt-msw
 
-[![npm version](https://img.shields.io/npm/v/@crazydos/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@crazydos/nuxt-msw)
-[![npm downloads](https://img.shields.io/npm/dm/@crazydos/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@crazydos/nuxt-msw)
+[![npm version](https://img.shields.io/npm/v/@redstardev/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@redstardev/nuxt-msw)
+[![npm downloads](https://img.shields.io/npm/dm/@redstardev/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@redstardev/nuxt-msw)
 [![License](https://img.shields.io/github/license/nuxt/nuxt.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://github.com/shunnNet/nuxt-msw/blob/main/LICENSE)
 [![Nuxt Logo](https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js)](https://nuxt.com/)
 
@@ -82,12 +82,12 @@ If you don't want upgrade to 1.x now, you can find the 0.x doc here: [0.2.x doc]
 To install the module to your Nuxt application:
 
 ```bash
-npm install @crazydos/nuxt-msw msw --save-dev
+npm install @redstardev/nuxt-msw msw --save-dev
 ```
 
 ```ts
 export default defineNuxtConfig({
-  modules: ['@crazydos/nuxt-msw'],
+  modules: ['@redstardev/nuxt-msw'],
   msw: {
     // Options, see below
   },
@@ -246,7 +246,7 @@ The option usage could be found at following.
 
 ```ts
 export default defineNuxtConfig({
-  modules: ['@crazydos/nuxt-msw'],
+  modules: ['@redstardev/nuxt-msw'],
   msw: {
     /**
      * Whether to enable the module. Default to `true`
@@ -358,7 +358,7 @@ import { it, expect, afterEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import UserName from './UserName.vue'
 
-import { setupNuxtMswServer } from '@crazydos/nuxt-msw/test-utils'
+import { setupNuxtMswServer } from '@redstardev/nuxt-msw/test-utils'
 import { http, HttpResponse } from 'msw'
 
 const mswServer = await setupNuxtMswServer({
@@ -533,7 +533,7 @@ export default defineNuxtMswTestOptions(() => {
 
 ```ts
 // xxx.spec.ts
-import { setupNuxtMswServer } from '@crazydos/nuxt-msw/test-utils'
+import { setupNuxtMswServer } from '@redstardev/nuxt-msw/test-utils'
 import { http, HttpResponse } from 'msw'
 
 const mswServer = await setupNuxtMswServer(
