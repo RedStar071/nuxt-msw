@@ -14,7 +14,7 @@ export default defineNuxtMswTestOptions(() => {
   return {
     handlers,
     serverOptions: {
-      // onUnhandledRequest: 'bypass',
+      // onUnhandledFrame: 'bypass',
     },
   }
 

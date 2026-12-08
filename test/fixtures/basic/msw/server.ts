@@ -15,7 +15,7 @@ export default defineNuxtMswServerOption({
   baseURL,
   handlers,
   serverOptions: {
-    onUnhandledRequest: 'bypass',
+    onUnhandledFrame: 'bypass',
   },
 
   onRequest() {

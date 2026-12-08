@@ -15,6 +15,9 @@ import type { TNuxtMswTestOptions } from './composables/useDefineOptions'
 export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
   const _mswOptions = defu(options, _mswTestOptions())
   const server = setupServer(...resolveHandlers(_mswOptions.handlers))
+  // msw patches `globalThis.fetch` in `listen()`, and keeps the fetch it finds as the one to call next.
+  // Make that fetch accept `Request` inputs first.
+  acceptRequestInput()
   /**
    * The trick used at server side is not working here.
    *
@@ -79,6 +82,42 @@ export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
   forwardUnregisteredRequests(baseURL || globalThis.location?.origin || 'http://localhost')
 
   return server
+}
+
+const patchedFetches = new WeakSet<object>()
+
+/**
+ * msw 3 builds a `Request` from every `fetch()` call and passes it to the fetch it replaced.
+ * In the happy-dom environment of `@nuxt/test-utils` that fetch is Node's, which fails on a happy-dom
+ * `Request` with `Failed to parse URL from [object Request]` (https://github.com/mswjs/msw/issues/2191).
+ *
+ * Wrap `globalThis.fetch` so a `Request` input is passed as a URL and an init object instead.
+ * msw 2 never passes a `Request` there, so this changes nothing for it.
+ */
+const acceptRequestInput = () => {
+  const baseFetch = globalThis.fetch
+  if (typeof baseFetch !== 'function' || patchedFetches.has(baseFetch)) {
+    return
+  }
+
+  const fetchWithRequestInput = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (typeof input === 'string' || input instanceof URL) {
+      return baseFetch(input, init)
+    }
+    const request = input as Request
+    const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+    return baseFetch(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      redirect: request.redirect,
+      signal: request.signal,
+      ...init,
+    })
+  }
+
+  patchedFetches.add(fetchWithRequestInput)
+  globalThis.fetch = fetchWithRequestInput as typeof globalThis.fetch
 }
 
 const h3Apps = new WeakSet<object>()

@@ -45,12 +45,16 @@ jobs:
         run: pnpm run lint
 
   unit:
-    name: 🧪 Tests (node v${{ matrix.node }})
+    name: 🧪 Tests (node v${{ matrix.node }}, msw ${{ matrix.msw }})
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
         node: [22, 24]
+        msw: [3]
+        include:
+          - node: 24
+            msw: 2
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,10 +73,20 @@ jobs:
       - name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The lockfile pins msw 3. The peer range also allows msw 2, so test it too.
+      - name: 📦 Use msw 2
+        if: matrix.msw == 2
+        run: pnpm add --save-dev msw@^2.15.0 # zizmor: ignore[adhoc-packages] the msw 2 job must install outside the msw 3 lockfile
+
       - name: 🛠️ Prepare module
         run: pnpm run dev:prepare
 
+      - name: 🔄 Regenerate the worker script
+        run: pnpm exec msw init
+
+      # The fixtures use the msw 3 option names, so msw 2 cannot typecheck them.
       - name: 🔎 Typecheck
+        if: matrix.msw == 3
         run: pnpm run test:types
 
       - name: 🏗️ Build module
