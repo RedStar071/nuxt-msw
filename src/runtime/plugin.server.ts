@@ -1,13 +1,13 @@
 import { defineNuxtPlugin, useRequestEvent } from '#app'
 
-export default defineNuxtPlugin(async (_nuxtApp) => {
+export default defineNuxtPlugin(async (nuxtApp) => {
   if (!import.meta.server) {
     return
   }
   const event = useRequestEvent()
-  _nuxtApp.provide('mswServer', event!.context.$mswServer)
+  nuxtApp.provide('mswServer', event!.context.$mswServer)
 
-  _nuxtApp.hook('app:created', () => {
+  nuxtApp.hook('app:created', () => {
     /**
      * For overwriting directly call server handler behaviour of Nitro when `useFetch`.
      * Nitro bind its custom $fetch with event and globalThis.

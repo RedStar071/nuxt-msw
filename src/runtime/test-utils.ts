@@ -1,7 +1,7 @@
 import { createFetch } from 'ofetch'
 import { setupServer } from 'msw/node'
 import defu from 'defu'
-import _mswTestOptions from '#nuxt-msw/test-options'
+import getMswTestOptions from '#nuxt-msw/test-options'
 import { resolveHandlers } from './utils/options'
 import type { TNuxtMswTestOptions } from './composables/useDefineOptions'
 
@@ -13,8 +13,8 @@ import type { TNuxtMswTestOptions } from './composables/useDefineOptions'
  * Additionally, you can configure the mock settings in `<folderPath>/unit.{ts|js|mjs|cjs}`. Please refer to the documentation [nuxt layer and unit test](https://github.com/shunnNet/nuxt-msw?tab=readme-ov-file#nuxt-layer-and-unit-test).
  */
 export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
-  const _mswOptions = defu(options, _mswTestOptions())
-  const server = setupServer(...resolveHandlers(_mswOptions.handlers))
+  const mswOptions = defu(options, getMswTestOptions())
+  const server = setupServer(...resolveHandlers(mswOptions.handlers))
   // msw patches `globalThis.fetch` in `listen()`, and keeps the fetch it finds as the one to call next.
   // Make that fetch accept `Request` inputs first.
   acceptRequestInput()
@@ -30,8 +30,8 @@ export const setupNuxtMswServer = async (options: TNuxtMswTestOptions = {}) => {
    * redirect to its custom fetch (which is in $ofetch.native).
    */
   console.log('Start msw server...')
-  await server.listen(_mswOptions.serverOptions)
-  const baseURL = _mswOptions.baseURL || ''
+  await server.listen(mswOptions.serverOptions)
+  const baseURL = mswOptions.baseURL || ''
   const originalOFetch = globalThis.$fetch
 
   // @ts-expect-error - msw internal

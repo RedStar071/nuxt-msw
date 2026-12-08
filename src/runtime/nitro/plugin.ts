@@ -1,7 +1,7 @@
 import { setupServer } from 'msw/node'
 import { createFetch, Headers } from 'ofetch'
 import { defineNitroPlugin } from 'nitropack/runtime'
-import _mswServerOptions from '#nuxt-msw/server-options'
+import getMswServerOptions from '#nuxt-msw/server-options'
 import { resolveHandlers, toArray } from '../utils/options'
 
 /**
@@ -10,9 +10,9 @@ import { resolveHandlers, toArray } from '../utils/options'
  * So, all `createFetch` exported by ofetch use mocked fetch
  * Run here before nitro before initialization
  */
-const _mswOptions = _mswServerOptions()
-const server = setupServer(...resolveHandlers(_mswOptions.handlers))
-server.listen(_mswOptions.serverOptions)
+const mswOptions = getMswServerOptions()
+const server = setupServer(...resolveHandlers(mswOptions.handlers))
+server.listen(mswOptions.serverOptions)
 
 console.log('MSW server start listen.')
 
@@ -23,11 +23,11 @@ export default defineNitroPlugin((nitroApp) => {
   globalThis.$fetch = createFetch({
     fetch: globalThis.fetch,
     Headers,
-    defaults: { baseURL: _mswOptions.baseURL || '' },
+    defaults: { baseURL: mswOptions.baseURL || '' },
   }) as typeof globalThis.$fetch
 
-  const onRequest = toArray(_mswOptions.onRequest)
-  const afterResponse = toArray(_mswOptions.afterResponse)
+  const onRequest = toArray(mswOptions.onRequest)
+  const afterResponse = toArray(mswOptions.afterResponse)
 
   nitroApp.hooks.hook('request', async (event) => {
     event.context.$mswServer = server
