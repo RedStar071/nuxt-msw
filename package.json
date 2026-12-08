@@ -1,5 +1,5 @@
 {
-  "name": "@crazydos/nuxt-msw",
+  "name": "@redstardev/nuxt-msw",
   "version": "1.0.2",
   "description": "Nuxt module integration for MSW (Mock Service Worker)",
   "keywords": [
