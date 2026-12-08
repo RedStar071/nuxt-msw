@@ -61,7 +61,7 @@ You can try out the functionality of `nuxt-msw` online through the following web
 
 ## Migrate: `1.x` -> `2.x` users
 
-- The package is now published as `@redstardev/nuxt-msw`. Replace `@crazydos/nuxt-msw` with `@redstardev/nuxt-msw` in `package.json`, in `modules` in `nuxt.config`, and in `@redstardev/nuxt-msw/test-utils` imports.
+- The package is now published as `@redstardev/nuxt-msw`, starting at `2.0.0`. Remove `@crazydos/nuxt-msw` and install the new package with `npm install @redstardev/nuxt-msw@^2 --save-dev`, then replace the old name in `modules` in `nuxt.config` and in `test-utils` imports.
 - Nuxt 3 is no longer supported. For Nuxt 3, keep `@crazydos/nuxt-msw@1.x`.
 - `~/msw` follows the Nuxt `~` alias. If your app uses the Nuxt 4 `app/` directory, `~/msw` points to `app/msw`. Move your msw files there, or set `folderPath: '~~/msw'` to keep them in the project root.
 - On Nuxt 5, server code is no longer auto-imported. Import `useRuntimeConfig` and other server helpers explicitly in `msw/server.ts`, for example `import { useRuntimeConfig } from 'nuxt/server'`. Nuxt 5 runs this module's Nitro plugin through its Nitro v2 compatibility layer.
