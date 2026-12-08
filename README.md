@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@redstardev/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@redstardev/nuxt-msw)
 [![npm downloads](https://img.shields.io/npm/dm/@redstardev/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://www.npmjs.com/package/@redstardev/nuxt-msw)
-[![License](https://img.shields.io/github/license/nuxt/nuxt.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://github.com/shunnNet/nuxt-msw/blob/main/LICENSE)
+[![License](https://img.shields.io/npm/l/@redstardev/nuxt-msw.svg?style=flat&colorA=18181B&colorB=28CF8D)](https://github.com/RedStar071/nuxt-msw/blob/main/LICENSE)
 [![Nuxt Logo](https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js)](https://nuxt.com/)
 
 `nuxt-msw` integrates [MSW (Mock Service Worker)](https://mswjs.io/) into a Nuxt project, allowing you to use it for API mocking during development. Most of the code can be directly shared with test mocks.
@@ -14,6 +14,8 @@
 - [nuxt-msw](#nuxt-msw)
   - [Features](#features)
   - [Online Playground](#online-playground)
+  - [Requirements](#requirements)
+  - [Migrate: `1.x` -\> `2.x` users](#migrate-1x---2x-users)
   - [Migrate: `0.x` -\> `1.x` users](#migrate-0x---1x-users)
   - [Setup](#setup)
   - [Usage](#usage)
@@ -59,7 +61,8 @@ You can try out the functionality of `nuxt-msw` online through the following web
 
 ## Migrate: `1.x` -> `2.x` users
 
-- Nuxt 3 is no longer supported. Use `1.x` for Nuxt 3.
+- The package is now published as `@redstardev/nuxt-msw`, starting at `2.0.0`. Remove `@crazydos/nuxt-msw` and install the new package with `npm install @redstardev/nuxt-msw@^2 --save-dev`, then replace the old name in `modules` in `nuxt.config` and in `test-utils` imports.
+- Nuxt 3 is no longer supported. For Nuxt 3, keep `@crazydos/nuxt-msw@1.x`.
 - `~/msw` follows the Nuxt `~` alias. If your app uses the Nuxt 4 `app/` directory, `~/msw` points to `app/msw`. Move your msw files there, or set `folderPath: '~~/msw'` to keep them in the project root.
 - On Nuxt 5, server code is no longer auto-imported. Import `useRuntimeConfig` and other server helpers explicitly in `msw/server.ts`, for example `import { useRuntimeConfig } from 'nuxt/server'`. Nuxt 5 runs this module's Nitro plugin through its Nitro v2 compatibility layer.
 
@@ -590,14 +593,14 @@ Releases are automated with [uppt](https://github.com/danielroe/uppt). Every pus
 Learn more about [authoring nuxt module](https://nuxt.com/docs/guide/going-further/modules#module-anatomy)
 
 <!-- Badges -->
-<!-- [npm-version-src]: https://img.shields.io/npm/v/nuxt-msw/latest.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-version-href]: https://npmjs.com/package/nuxt-msw
+<!-- [npm-version-src]: https://img.shields.io/npm/v/@redstardev/nuxt-msw/latest.svg?style=flat&colorA=020420&colorB=00DC82
+[npm-version-href]: https://npmjs.com/package/@redstardev/nuxt-msw
 
-[npm-downloads-src]: https://img.shields.io/npm/dm/nuxt-msw.svg?style=flat&colorA=020420&colorB=00DC82
-[npm-downloads-href]: https://npmjs.com/package/nuxt-msw
+[npm-downloads-src]: https://img.shields.io/npm/dm/@redstardev/nuxt-msw.svg?style=flat&colorA=020420&colorB=00DC82
+[npm-downloads-href]: https://npmjs.com/package/@redstardev/nuxt-msw
 
-[license-src]: https://img.shields.io/npm/l/nuxt-msw.svg?style=flat&colorA=020420&colorB=00DC82
-[license-href]: https://npmjs.com/package/nuxt-msw
+[license-src]: https://img.shields.io/npm/l/@redstardev/nuxt-msw.svg?style=flat&colorA=020420&colorB=00DC82
+[license-href]: https://npmjs.com/package/@redstardev/nuxt-msw
 
 [nuxt-src]: https://img.shields.io/badge/Nuxt-020420?logo=nuxt.js
 [nuxt-href]: https://nuxt.com -->
