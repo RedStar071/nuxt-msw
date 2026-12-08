@@ -1,0 +1,9 @@
+{
+  "strictness": 2,
+  "commentTypes": ["logic", "syntax"],
+  "autoReview": ["open", "push"],
+  "excludeAuthors": ["renovate[bot]", "dependabot[bot]", "github-actions[bot]"],
+  "disabledLabels": ["release"],
+  "ignoreKeywords": "WIP\n[skip-review]",
+  "ignorePatterns": "pnpm-lock.yaml\nCHANGELOG.md\n**/public/mockServiceWorker.js"
+}
