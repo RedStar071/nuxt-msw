@@ -1,0 +1,8 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Project layout, Nuxt and Nitro compatibility rules, and review notes"
+    }
+  ]
+}
