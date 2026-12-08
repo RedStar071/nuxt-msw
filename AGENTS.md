@@ -21,6 +21,7 @@ Run `pnpm run check` before every commit. `pnpm run lint:fix` applies oxlint fix
 - `src/runtime/nitro/plugin.ts`: starts the MSW server and runs the `onRequest` and `afterResponse` hooks.
 - `src/runtime/plugin.client.ts`: starts the MSW worker.
 - `src/runtime/test-utils.ts`: `setupNuxtMswServer` for unit tests.
+- `src/runtime/storybook.ts`: `setupNuxtMswWorker` starts the worker for `msw-storybook-addon` and `getNuxtMswWorkerOptions` returns the merged worker options. With `storybook: true`, the module does not start the worker.
 - `src/runtime/utils/options.ts`: merges layer options. Hooks from several layers are kept as a list.
 - `test/fixtures/*`: Nuxt apps used by the tests.
 
