@@ -289,6 +289,19 @@ export default defineNuxtConfig({
      * @default true
      */
     testUtils?: boolean
+    /**
+     * Let `msw-storybook-addon` start the msw worker in Storybook. See [Storybook](#storybook).
+     *
+     * When `storybook: true`, the module does not start the msw worker in the browser.
+     *
+     * @default false
+     *
+     * @example
+     * {
+     *   storybook: process.env.STORYBOOK === 'true'
+     * }
+     */
+    storybook?: boolean
   },
 })
 ```
@@ -547,6 +560,50 @@ const mswServer = await setupNuxtMswServer(
    */
 )
 ```
+
+## Storybook
+
+With [`@storybook-vue/nuxt`](https://storybook.nuxtjs.org) and [`msw-storybook-addon`](https://github.com/mswjs/msw-storybook-addon) 3, Storybook can mock requests with the handlers from your `worker.ts`. You do not need a second list of handlers.
+
+Storybook builds with your Nuxt config, so the module loads the `worker.ts` file of every layer, as it does in the app. Let `msw-storybook-addon` start the worker, and do not start a second one from the module.
+
+1. Turn on `storybook` only when Storybook runs. The Storybook CLI sets `process.env.STORYBOOK` to `'true'`.
+
+   ```ts
+   // nuxt.config.ts
+   export default defineNuxtConfig({
+     modules: ['@redstardev/nuxt-msw'],
+     msw: {
+       storybook: process.env.STORYBOOK === 'true',
+     },
+   })
+   ```
+
+2. Start the worker in the `mswLoader` setup function, with the options that `getNuxtMswWorkerOptions` returns.
+
+   ```ts
+   // .storybook/preview.ts
+   import { setupWorker } from 'msw/browser'
+   import { mswLoader } from 'msw-storybook-addon/csf3'
+   import { getNuxtMswWorkerOptions } from '@redstardev/nuxt-msw/storybook'
+
+   export default {
+     loaders: [
+       mswLoader(async () => {
+         const { handlers, workerOptions } = getNuxtMswWorkerOptions()
+         const worker = setupWorker(...handlers)
+         await worker.start(workerOptions)
+         return worker
+       }),
+     ],
+   }
+   ```
+
+`getNuxtMswWorkerOptions` returns the merged `handlers` and `workerOptions` and starts nothing. Stories can still override handlers with `parameters.msw`.
+
+`onWorkerStarted` does not run in Storybook, because it needs the Nuxt app that the module plugin passes to it. `useNuxtMswWorker()` returns `undefined` when `storybook: true`.
+
+`getNuxtMswWorkerOptions` reads the `#nuxt-msw/worker-options` alias, so it only works in a build that uses your Nuxt config, such as `@storybook-vue/nuxt`.
 
 ## Contribution
 

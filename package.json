@@ -31,6 +31,9 @@
       ],
       "test-utils": [
         "./dist/runtime/test-utils.d.ts"
+      ],
+      "storybook": [
+        "./dist/runtime/storybook.d.ts"
       ]
     }
   },
@@ -42,6 +45,10 @@
     "./test-utils": {
       "types": "./dist/runtime/test-utils.d.ts",
       "import": "./dist/runtime/test-utils.js"
+    },
+    "./storybook": {
+      "types": "./dist/runtime/storybook.d.ts",
+      "import": "./dist/runtime/storybook.js"
     },
     "./package.json": "./package.json"
   },

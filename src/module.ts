@@ -7,6 +7,7 @@ import {
   addTemplate,
   createResolver,
   defineNuxtModule,
+  extendViteConfig,
   findPath,
   resolveAlias,
 } from '@nuxt/kit'
@@ -58,9 +59,28 @@ export interface ModuleOptions {
    * @default false
    */
   testUtils?: boolean
+
+  /**
+   * Let `msw-storybook-addon` start the msw worker in Storybook. Default: false
+   *
+   * When `storybook: true`, the module does not start the msw worker in the browser,
+   * so Storybook does not run two workers. Load the worker options in `.storybook/preview.ts`
+   * with `getNuxtMswWorkerOptions` from `@redstardev/nuxt-msw/storybook`.
+   *
+   * The Storybook CLI sets `process.env.STORYBOOK` to `'true'`, so the example below
+   * turns it on only in Storybook.
+   *
+   * @default false
+   * @example
+   * {
+   *   storybook: process.env.STORYBOOK === 'true'
+   * }
+   */
+  storybook?: boolean
 }
 
 const DEFAULT_OPTION_PATH = '~/msw'
+const STORYBOOK_HELPER_ID = '@redstardev/nuxt-msw/storybook'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
@@ -75,6 +95,7 @@ export default defineNuxtModule<ModuleOptions>({
     enable: true,
     includeLayer: true,
     testUtils: false,
+    storybook: false,
   },
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
@@ -152,6 +173,14 @@ export default defineNuxtModule<ModuleOptions>({
     )
     nuxt.options.alias['#nuxt-msw/test-options'] = addOptionsTemplate('test-options', 'TNuxtMswTestOptions', unitFiles)
 
+    // Vite pre-bundles dependencies without Nuxt's transforms. If the Storybook helper were
+    // pre-bundled, the auto-imports in `worker.ts` would be undefined.
+    extendViteConfig((config) => {
+      config.optimizeDeps ||= {}
+      config.optimizeDeps.exclude ||= []
+      config.optimizeDeps.exclude.push(STORYBOOK_HELPER_ID)
+    })
+
     if (options.enable === false) {
       logger.info('msw disabled because enable: false')
       return
@@ -175,7 +204,10 @@ export default defineNuxtModule<ModuleOptions>({
       logger.info('No server file found.')
     }
 
-    if (workerFiles.length) {
+    if (workerFiles.length && options.storybook) {
+      logger.info('msw worker left to msw-storybook-addon because storybook: true')
+      addImportsDir(resolver.resolve('./runtime/browser'))
+    } else if (workerFiles.length) {
       addPlugin({
         src: resolver.resolve('./runtime/plugin.client'),
         mode: 'client',
