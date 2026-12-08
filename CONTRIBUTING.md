@@ -14,10 +14,10 @@ Thank you for your interest in contributing! Please be respectful and constructi
 
 You need Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`, and [pnpm](https://pnpm.io/) (npm and yarn are not supported).
 
-1. Fork and clone the repository:
+1. Fork the repository, then clone your fork:
 
    ```bash
-   git clone https://github.com/RedStar071/nuxt-msw.git
+   git clone https://github.com/<your-username>/nuxt-msw.git
    cd nuxt-msw
    ```
 
@@ -62,7 +62,8 @@ oxfmt owns formatting and oxlint runs in CI, so run `pnpm run lint:fix` instead 
 1. Create a branch from `main`.
 2. Make your change, and add or update tests for it.
 3. Run `pnpm run check` and fix every failure.
-4. Open a pull request. Describe why the change is needed, and link the issue it addresses.
+4. Push the branch to your fork.
+5. Open a pull request against `main`. Describe why the change is needed, and link the issue it addresses.
 
 ### Commit messages and pull request titles
 
