@@ -14,7 +14,6 @@ export default defineNuxtMswWorkerOption(() => {
 
   return {
     handlers,
-    workerOptions: {
-    },
+    workerOptions: {},
   }
 })

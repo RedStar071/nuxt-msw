@@ -8,7 +8,6 @@ export default defineNuxtMswWorkerOption(() => {
       return HttpResponse.json({
         id: 'Mock01',
         name: 'msw worker',
-
       })
     }),
   ]
