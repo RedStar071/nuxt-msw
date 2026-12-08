@@ -1,4 +1,4 @@
-import _mswWorkerOptions from '#nuxt-msw/worker-options'
+import getMswWorkerOptions from '#nuxt-msw/worker-options'
 import { resolveHandlers } from './utils/options'
 import type { TNuxtMswWorkerOptions } from './composables/useDefineOptions'
 
@@ -27,6 +27,6 @@ import type { TNuxtMswWorkerOptions } from './composables/useDefineOptions'
  * ```
  */
 export const getNuxtMswWorkerOptions = (): Pick<TNuxtMswWorkerOptions, 'handlers' | 'workerOptions'> => {
-  const { handlers, workerOptions } = _mswWorkerOptions()
+  const { handlers, workerOptions } = getMswWorkerOptions()
   return { handlers: resolveHandlers(handlers), workerOptions }
 }
